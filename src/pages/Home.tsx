@@ -275,7 +275,7 @@ export default function Home() {
                       JUNGNYEOKWON · ORAL JELLY 100MG
                     </span>
                     <h3 className="font-serif text-2xl font-bold text-ink-900">
-                      정력원 오랄젤리 100mg 안내
+                      카마그라 오랄젤리 100mg 안내
                     </h3>
                     <p className="text-sm sm:text-base text-ink-700 leading-relaxed">
                       실데나필 성분을 포함한 젤리형 제품입니다. 개인의 심혈관 상태, 혈압, 복용 중인 약물에 따라
