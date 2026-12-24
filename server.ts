@@ -96,10 +96,14 @@ function injectSeoIntoHtml(
     `<meta name="keywords" content="${escapeHtml(seo.keywords)}" />`
   );
 
-  html = html.replace(
-    /<link\s+rel=["']?canonical["']?[\s\S]*?>/i,
-    `<link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}" />`
-  );
+  if (seo.canonicalUrl) {
+    html = html.replace(
+      /<link\s+rel=["']?canonical["']?[\s\S]*?>/i,
+      `<link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}" />`
+    );
+  } else {
+    html = html.replace(/<link\s+rel=["']?canonical["']?[\s\S]*?>\s*/i, "");
+  }
 
   html = html.replace(
     /<meta\s+name=["']?robots["']?[\s\S]*?>/i,
@@ -121,10 +125,14 @@ function injectSeoIntoHtml(
     `<meta property="og:description" content="${escapeHtml(seo.description)}" />`
   );
 
-  html = html.replace(
-    /<meta\s+property=["']?og:url["']?[\s\S]*?>/i,
-    `<meta property="og:url" content="${escapeHtml(seo.canonicalUrl)}" />`
-  );
+  if (seo.canonicalUrl) {
+    html = html.replace(
+      /<meta\s+property=["']?og:url["']?[\s\S]*?>/i,
+      `<meta property="og:url" content="${escapeHtml(seo.canonicalUrl)}" />`
+    );
+  } else {
+    html = html.replace(/<meta\s+property=["']?og:url["']?[\s\S]*?>\s*/i, "");
+  }
 
   html = html.replace(
     /<meta\s+property=["']?og:image["']?[\s\S]*?>/i,
@@ -167,23 +175,30 @@ function injectSeoIntoHtml(
     );
   }
 
-  const ldJsonPayload = serializeJsonLd(
-    seo.structuredData.length === 1
-      ? seo.structuredData[0]
-      : {
-          "@context": "https://schema.org",
-          "@graph": seo.structuredData.map((item) => {
-            const copy = { ...item };
-            delete copy["@context"];
-            return copy;
-          }),
-        }
-  );
+  if (seo.structuredData.length === 0) {
+    html = html.replace(
+      /<script\s+id=["']?ssr-structured-data["']?\s+type=["']?application\/ld\+json["']?[^>]*>[\s\S]*?<\/script>\s*/i,
+      ""
+    );
+  } else {
+    const ldJsonPayload = serializeJsonLd(
+      seo.structuredData.length === 1
+        ? seo.structuredData[0]
+        : {
+            "@context": "https://schema.org",
+            "@graph": seo.structuredData.map((item) => {
+              const copy = { ...item };
+              delete copy["@context"];
+              return copy;
+            }),
+          }
+    );
 
-  html = html.replace(
-    /<script\s+id=["']?ssr-structured-data["']?\s+type=["']?application\/ld\+json["']?[^>]*>[\s\S]*?<\/script>/i,
-    `<script id="ssr-structured-data" type="application/ld+json">${ldJsonPayload}</script>`
-  );
+    html = html.replace(
+      /<script\s+id=["']?ssr-structured-data["']?\s+type=["']?application\/ld\+json["']?[^>]*>[\s\S]*?<\/script>/i,
+      `<script id="ssr-structured-data" type="application/ld+json">${ldJsonPayload}</script>`
+    );
+  }
 
   html = html.replace(
     /<div\s+id=["']?root["']?\s*><\/div>/i,
@@ -202,9 +217,10 @@ async function startServer() {
 
   // Trust single reverse-proxy hop safely
   app.set("trust proxy", 1);
+  app.set("strict routing", true);
   app.disable("x-powered-by");
 
-  app.get(["/sitemap.xml", "/sitemap.xml/"], (req: Request, res: Response) => {
+  app.get("/sitemap.xml", (req: Request, res: Response) => {
     const origin = resolvePublicOrigin(req);
     const xml = buildSitemapXml(origin);
     res.status(200);
@@ -248,6 +264,13 @@ async function startServer() {
           res.status(404).type("text/plain").send("Not Found");
           return;
         }
+        if (req.path.length > 1 && req.path.endsWith("/")) {
+          const cleanPath = req.path.replace(/\/+$/, "") || "/";
+          const queryIdx = req.originalUrl.indexOf("?");
+          const suffix = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+          res.redirect(301, `${cleanPath}${suffix}`);
+          return;
+        }
         const origin = resolvePublicOrigin(req);
         const rawTemplate = fs.readFileSync(
           path.resolve(rootDir, "index.html"),
@@ -282,6 +305,13 @@ async function startServer() {
     app.get("*", (req: Request, res: Response) => {
       if (/\.[a-z0-9]{2,8}$/i.test(req.path)) {
         res.status(404).type("text/plain").send("Not Found");
+        return;
+      }
+      if (req.path.length > 1 && req.path.endsWith("/")) {
+        const cleanPath = req.path.replace(/\/+$/, "") || "/";
+        const queryIdx = req.originalUrl.indexOf("?");
+        const suffix = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : "";
+        res.redirect(301, `${cleanPath}${suffix}`);
         return;
       }
       const origin = resolvePublicOrigin(req);

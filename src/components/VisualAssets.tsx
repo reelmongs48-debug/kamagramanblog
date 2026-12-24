@@ -1,5 +1,9 @@
 import {
   KAMAGRA_PROMO_IMAGE,
+  KAMAGRA_PROMO_WEBP,
+  KAMAGRA_PROMO_WEBP_SM,
+  STORY_LOGO_WEBP,
+  STORY_LOGO_WEBP_SM,
   STORY_UNIFIED_LOGO,
   type ProductVariantId,
 } from "@/src/constants/site";
@@ -105,17 +109,29 @@ export function ProductArtwork({
 }) {
   const isDark = theme === "dark";
   const frameBg = isDark ? "bg-ink-950" : "bg-[#140e07]";
+  const isHero = variant === "week-pack" && isDark;
 
   return (
     <div
       className={`relative w-full overflow-hidden rounded-xl ${frameBg} ${className}`}
     >
-      <img
-        src={KAMAGRA_PROMO_IMAGE}
-        alt={VARIANT_ALT_MAP[variant]}
-        className="w-full h-auto block object-contain"
-        loading="eager"
-      />
+      <picture>
+        <source
+          type="image/webp"
+          srcSet={`${KAMAGRA_PROMO_WEBP_SM} 640w, ${KAMAGRA_PROMO_WEBP} 879w`}
+          sizes="(max-width: 768px) 100vw, 600px"
+        />
+        <img
+          src={KAMAGRA_PROMO_IMAGE}
+          alt={VARIANT_ALT_MAP[variant]}
+          width={879}
+          height={586}
+          className="w-full h-auto block object-contain"
+          loading={isHero ? "eager" : "lazy"}
+          decoding={isHero ? "sync" : "async"}
+          fetchPriority={isHero ? "high" : "auto"}
+        />
+      </picture>
     </div>
   );
 }
@@ -130,12 +146,22 @@ export function StoryEditorialVisual({
   if (category.includes("카마그라")) {
     return (
       <div className={`relative w-full aspect-[16/9] overflow-hidden bg-[#140e07] ${className}`}>
-        <img
-          src={KAMAGRA_PROMO_IMAGE}
-          alt="정력원 카마그라 오랄젤리 100mg 제품 정보"
-          className="w-full h-full object-cover object-center"
-          loading="lazy"
-        />
+        <picture>
+          <source
+            type="image/webp"
+            srcSet={`${KAMAGRA_PROMO_WEBP_SM} 640w, ${KAMAGRA_PROMO_WEBP} 879w`}
+            sizes="(max-width: 768px) 100vw, 420px"
+          />
+          <img
+            src={KAMAGRA_PROMO_IMAGE}
+            alt="정력원 카마그라 오랄젤리 100mg 제품 안내 이미지"
+            width={640}
+            height={427}
+            className="w-full h-full object-cover object-center"
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
       </div>
     );
   }
@@ -145,12 +171,22 @@ export function StoryEditorialVisual({
       className={`relative w-full aspect-[16/9] bg-paper-200/70 p-3 flex items-center justify-center overflow-hidden ${className}`}
     >
       <div className="h-full aspect-square rounded-full overflow-hidden shadow-sm">
-        <img
-          src={STORY_UNIFIED_LOGO}
-          alt="중년활력 정력원 대표 로고"
-          className="w-full h-full object-cover scale-[1.07]"
-          loading="lazy"
-        />
+        <picture>
+          <source
+            type="image/webp"
+            srcSet={`${STORY_LOGO_WEBP_SM} 256w, ${STORY_LOGO_WEBP} 512w`}
+            sizes="200px"
+          />
+          <img
+            src={STORY_UNIFIED_LOGO}
+            alt="중년활력 정력원 원형 로고"
+            width={256}
+            height={256}
+            className="w-full h-full object-cover scale-[1.07]"
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
       </div>
     </div>
   );

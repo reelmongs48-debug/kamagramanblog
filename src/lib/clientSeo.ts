@@ -75,18 +75,33 @@ export function applyClientSeo(pathname: string) {
   upsertMetaByName("description", seo.description);
   upsertMetaByName("keywords", seo.keywords);
   upsertMetaByName("robots", seo.robots);
-  upsertCanonical(seo.canonicalUrl);
+
+  if (seo.canonicalUrl) {
+    upsertCanonical(seo.canonicalUrl);
+    upsertMetaByProperty("og:url", seo.canonicalUrl);
+  } else {
+    document.querySelector('link[rel="canonical"]')?.remove();
+    document.querySelector('meta[property="og:url"]')?.remove();
+  }
 
   upsertMetaByProperty("og:type", seo.ogType);
   upsertMetaByProperty("og:title", seo.title);
   upsertMetaByProperty("og:description", seo.description);
-  upsertMetaByProperty("og:url", seo.canonicalUrl);
   upsertMetaByProperty("og:image", seo.ogImage);
   upsertMetaByProperty("og:image:alt", seo.ogImageAlt);
 
   upsertMetaByName("twitter:title", seo.title);
   upsertMetaByName("twitter:description", seo.description);
   upsertMetaByName("twitter:image", seo.ogImage);
+
+  const existingScript = document.getElementById(
+    "ssr-structured-data"
+  ) as HTMLScriptElement | null;
+
+  if (seo.structuredData.length === 0) {
+    existingScript?.remove();
+    return;
+  }
 
   const ldJsonPayload = serializeJsonLd(
     seo.structuredData.length === 1
@@ -101,9 +116,7 @@ export function applyClientSeo(pathname: string) {
         }
   );
 
-  let script = document.getElementById(
-    "ssr-structured-data"
-  ) as HTMLScriptElement | null;
+  let script = existingScript;
   if (!script) {
     script = document.createElement("script");
     script.id = "ssr-structured-data";

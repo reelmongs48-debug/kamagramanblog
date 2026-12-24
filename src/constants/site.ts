@@ -3,7 +3,11 @@ export const BRAND_SHORT = "정력원";
 export const SITE_DOMAIN = "https://kamagraman.blog";
 export const PURCHASE_URL = "https://bitmon02.shop/";
 export const KAMAGRA_PROMO_IMAGE = "/assets/aistudio/_______________00e35ea9.png";
+export const KAMAGRA_PROMO_WEBP = "/assets/images/kamagra-promo-880.webp";
+export const KAMAGRA_PROMO_WEBP_SM = "/assets/images/kamagra-promo-640.webp";
 export const STORY_UNIFIED_LOGO = "/assets/aistudio/____________ef571848.png";
+export const STORY_LOGO_WEBP = "/assets/images/jungnyeokwon-logo-512.webp";
+export const STORY_LOGO_WEBP_SM = "/assets/images/jungnyeokwon-logo-256.webp";
 
 export const NAV_LINKS = [
   { label: "제품 안내", href: "/#product" },

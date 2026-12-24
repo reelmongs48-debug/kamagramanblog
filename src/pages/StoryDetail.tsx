@@ -8,6 +8,13 @@ import {
   storyPath,
   superfoodNutrition,
 } from "@/src/data/stories";
+import {
+  EDITORIAL_AUTHOR,
+  EDITORIAL_NOTICE,
+  STORY_EXPANSIONS,
+  TOPIC_GUIDES,
+  resolveTopicGuideKey,
+} from "@/src/data/storyEnrichment";
 import { StoryEditorialVisual } from "@/src/components/VisualAssets";
 import { AppLink } from "@/src/components/RouterContext";
 import { applyClientSeo } from "@/src/lib/clientSeo";
@@ -34,6 +41,8 @@ export default function StoryDetail({ idParam }: { idParam: string }) {
   const nutrition = superfoodNutrition[story.title];
   const staminaGuide = staminaFoodGuide[story.title];
   const staminaSources = staminaFoodSources[story.title];
+  const extraParagraph = STORY_EXPANSIONS[index + 1];
+  const topicGuide = TOPIC_GUIDES[resolveTopicGuideKey(story.category)];
 
   useEffect(() => {
     applyClientSeo(storyPath(index));
@@ -87,9 +96,71 @@ export default function StoryDetail({ idParam }: { idParam: string }) {
 
             <div className="h-px bg-paper-300" />
 
-            <p className="text-base sm:text-[1.08rem] text-ink-900 leading-[1.9] max-w-prose">
-              정력원이 제안하는 {story.body}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-700 bg-paper-100 border border-paper-300 rounded-md px-3.5 py-2.5">
+              <span>
+                작성·정리: <strong className="text-ink-900">{EDITORIAL_AUTHOR}</strong>
+              </span>
+              <span className="text-paper-300 hidden sm:inline">|</span>
+              <span>{EDITORIAL_NOTICE}</span>
+            </div>
+
+            <div className="space-y-4 text-base sm:text-[1.08rem] text-ink-900 leading-[1.9] max-w-prose">
+              <p>정력원이 제안하는 {story.body}</p>
+              {extraParagraph && <p>{extraParagraph}</p>}
+            </div>
+
+            {/* Topic-specific practical cautions */}
+            <section
+              className="pt-4 space-y-3"
+              aria-labelledby="topic-cautions-title"
+            >
+              <div className="space-y-1">
+                <span className="font-mono text-xs text-crimson-600 font-semibold uppercase tracking-widest">
+                  PRACTICAL CHECKLIST
+                </span>
+                <h2
+                  id="topic-cautions-title"
+                  className="font-serif text-xl font-bold text-ink-900"
+                >
+                  {topicGuide.label}
+                </h2>
+              </div>
+              <ul className="space-y-2.5 bg-paper-100/70 border border-paper-300 rounded-lg p-5 text-sm sm:text-[0.95rem] text-ink-800 leading-relaxed list-disc pl-9">
+                {topicGuide.cautions.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Topic-specific FAQ */}
+            <section
+              className="pt-4 space-y-3"
+              aria-labelledby="topic-faq-title"
+            >
+              <div className="space-y-1">
+                <span className="font-mono text-xs text-ink-700 uppercase tracking-widest">
+                  FREQUENTLY ASKED
+                </span>
+                <h2
+                  id="topic-faq-title"
+                  className="font-serif text-xl font-bold text-ink-900"
+                >
+                  자주 묻는 질문
+                </h2>
+              </div>
+              <dl className="divide-y divide-paper-300 border border-paper-300 rounded-lg bg-paper-100/50">
+                {topicGuide.faq.map((faqItem) => (
+                  <div key={faqItem.q} className="p-4 sm:p-5 space-y-1.5">
+                    <dt className="font-bold text-sm sm:text-base text-ink-900">
+                      Q. {faqItem.q}
+                    </dt>
+                    <dd className="text-sm text-ink-700 leading-relaxed">
+                      {faqItem.a}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
 
             {/* Quick Superfood Nutrition Table */}
             {nutrition && (
@@ -209,41 +280,45 @@ export default function StoryDetail({ idParam }: { idParam: string }) {
               </section>
             )}
 
-            {/* Academic References */}
-            {staminaSources && (
-              <section className="pt-4 space-y-3" aria-labelledby="sources-title">
-                <div className="space-y-1">
-                  <span className="font-mono text-xs text-ink-700 uppercase tracking-widest">
-                    SCIENTIFIC REFERENCES
-                  </span>
-                  <h2
-                    id="sources-title"
-                    className="font-serif text-xl font-bold text-ink-900"
-                  >
-                    참고 정보 및 학술 근거
-                  </h2>
-                  <p className="text-sm text-ink-700">
-                    아래의 공식 보건 기관 및 연구 자료를 바탕으로 중장년 남성 식단의 일반적인
-                    원칙을 정리했습니다.
-                  </p>
-                </div>
-                <ul className="divide-y divide-paper-300 border border-paper-300 rounded-lg bg-paper-100/60">
-                  {staminaSources.map((source) => (
-                    <li key={source.url}>
-                      <a
-                        href={source.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink-900 hover:text-crimson-600 transition-colors"
-                      >
-                        <span>{source.title}</span>
-                        <ArrowRight className="w-4 h-4 shrink-0" />
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+            {/* Verified Public Health & Academic References */}
+            {(() => {
+              const sourcesToShow = staminaSources ?? topicGuide.sources;
+              if (!sourcesToShow || sourcesToShow.length === 0) return null;
+              return (
+                <section className="pt-4 space-y-3" aria-labelledby="sources-title">
+                  <div className="space-y-1">
+                    <span className="font-mono text-xs text-ink-700 uppercase tracking-widest">
+                      SCIENTIFIC REFERENCES
+                    </span>
+                    <h2
+                      id="sources-title"
+                      className="font-serif text-xl font-bold text-ink-900"
+                    >
+                      참고 정보 및 공공 보건 근거
+                    </h2>
+                    <p className="text-sm text-ink-700">
+                      아래의 공식 보건 기관 및 의약품 안전 자료를 바탕으로 일반적인 건강
+                      원칙과 주의사항을 정리했습니다.
+                    </p>
+                  </div>
+                  <ul className="divide-y divide-paper-300 border border-paper-300 rounded-lg bg-paper-100/60">
+                    {sourcesToShow.map((source) => (
+                      <li key={source.url}>
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-ink-900 hover:text-crimson-600 transition-colors"
+                        >
+                          <span>{source.title}</span>
+                          <ArrowRight className="w-4 h-4 shrink-0" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })()}
 
             {/* Medical Caution Note */}
             <div className="flex items-start gap-3 p-4 rounded-lg bg-paper-200/80 border border-paper-300 text-xs sm:text-sm text-ink-700 leading-relaxed">

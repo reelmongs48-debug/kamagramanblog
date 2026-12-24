@@ -6,7 +6,19 @@ import {
   SITE_NAME,
   STORY_UNIFIED_LOGO,
 } from "../constants/site.ts";
-import { mensStories, storyPath, vitalityStories } from "../data/stories.ts";
+import {
+  mensStories,
+  staminaFoodSources,
+  storyPath,
+  vitalityStories,
+} from "../data/stories.ts";
+import {
+  EDITORIAL_AUTHOR,
+  EDITORIAL_NOTICE,
+  STORY_EXPANSIONS,
+  TOPIC_GUIDES,
+  resolveTopicGuideKey,
+} from "../data/storyEnrichment.ts";
 
 export const DEFAULT_CANONICAL_ORIGIN = SITE_DOMAIN;
 
@@ -28,21 +40,12 @@ export const NOT_FOUND_TITLE = "페이지를 찾을 수 없습니다 | 중년활
 export const NOT_FOUND_DESCRIPTION =
   "요청하신 페이지를 찾을 수 없습니다. 중년활력 정력원 메인 가이드 또는 64편의 활력관리 아카이브로 이동해 주세요.";
 
-export const SITE_LASTMOD = "2026-12-10";
-export const MENS_STORY_LASTMOD = "2026-12-08";
-export const VITALITY_STORY_LASTMOD = "2026-12-09";
-
-export interface BreadcrumbItem {
-  name: string;
-  url: string;
-}
-
 export interface RouteSeoMeta {
   statusCode: number;
   pathname: string;
   title: string;
   description: string;
-  canonicalUrl: string;
+  canonicalUrl: string | null;
   robots: string;
   keywords: string;
   ogType: "website" | "article";
@@ -107,7 +110,7 @@ export function getRouteSeoMeta(
     url: `${cleanOrigin}/`,
     logo: {
       "@type": "ImageObject",
-      url: `${cleanOrigin}/favicon.svg`,
+      url: `${cleanOrigin}${STORY_UNIFIED_LOGO}`,
     },
   };
 
@@ -121,37 +124,9 @@ export function getRouteSeoMeta(
     inLanguage: "ko-KR",
   };
 
-  const siteNavSchema = {
-    "@context": "https://schema.org",
-    "@type": "SiteNavigationElement",
-    name: ["홈", "제품 안내", "안전 정보", "정보가이드", "남성공감", "활력관리"],
-    url: [
-      `${cleanOrigin}/`,
-      `${cleanOrigin}/#product`,
-      `${cleanOrigin}/#safety`,
-      `${cleanOrigin}/#guide`,
-      `${cleanOrigin}/#mens-story`,
-      `${cleanOrigin}/vitality-care`,
-    ],
-  };
-
   if (pathname === "/") {
     const canonicalUrl = `${cleanOrigin}/`;
     const ogImage = `${cleanOrigin}${KAMAGRA_PROMO_IMAGE}`;
-
-    const articleSchema = {
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "@id": `${cleanOrigin}/#article`,
-      headline: MAIN_META_TITLE,
-      description: MAIN_META_DESCRIPTION,
-      image: ogImage,
-      author: { "@type": "Organization", name: SITE_NAME },
-      publisher: { "@id": `${cleanOrigin}/#organization` },
-      mainEntityOfPage: canonicalUrl,
-      dateModified: SITE_LASTMOD,
-      inLanguage: "ko-KR",
-    };
 
     const faqSchema = {
       "@context": "https://schema.org",
@@ -167,8 +142,8 @@ export function getRouteSeoMeta(
       })),
     };
 
-    const topStoriesLinks = mensStories
-      .slice(0, 8)
+    const mensEmpathyLinks = mensStories
+      .slice(0, 29)
       .map(
         (story, idx) =>
           `<li><a href="${escapeHtml(storyPath(idx))}">${escapeHtml(story.title)}</a> — ${escapeHtml(story.excerpt)}</li>`
@@ -191,11 +166,11 @@ export function getRouteSeoMeta(
         <section>
           <h1>중년남성건강 활력부터, 정력원 정보를 먼저 정확히 확인하세요.</h1>
           <p>${escapeHtml(MAIN_META_DESCRIPTION)}</p>
-          <img src="${escapeHtml(KAMAGRA_PROMO_IMAGE)}" alt="정력원 카마그라 오랄젤리 100mg 1주일팩 공식 상품 이미지" />
+          <img src="${escapeHtml(KAMAGRA_PROMO_IMAGE)}" alt="정력원 카마그라 오랄젤리 100mg 1주일팩 안내 이미지" />
         </section>
         <section id="mens-story">
-          <h2>중년남성활력 고민 · 남성공감 아카이브 93편</h2>
-          <ul>${topStoriesLinks}</ul>
+          <h2>남성공감 아카이브</h2>
+          <ul>${mensEmpathyLinks}</ul>
           <p><a href="/vitality-care">중장년 활력관리 64편 전체 보기</a></p>
         </section>
       </main>`.trim();
@@ -210,14 +185,8 @@ export function getRouteSeoMeta(
       keywords: MAIN_KEYWORDS,
       ogType: "website",
       ogImage,
-      ogImageAlt: "정력원 카마그라 오랄젤리 100mg 공식 안내 이미지",
-      structuredData: [
-        organizationSchema,
-        websiteSchema,
-        siteNavSchema,
-        articleSchema,
-        faqSchema,
-      ],
+      ogImageAlt: "정력원 카마그라 오랄젤리 100mg 안내 이미지",
+      structuredData: [organizationSchema, websiteSchema, faqSchema],
       ssrSnapshotHtml,
     };
   }
@@ -233,7 +202,6 @@ export function getRouteSeoMeta(
       description: VITALITY_META_DESCRIPTION,
       url: canonicalUrl,
       inLanguage: "ko-KR",
-      dateModified: SITE_LASTMOD,
       isPartOf: { "@id": `${cleanOrigin}/#website` },
       mainEntity: {
         "@type": "ItemList",
@@ -261,31 +229,7 @@ export function getRouteSeoMeta(
       ],
     };
 
-    const vitalityFaqSchema = {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: "중년 남성 활력 관리에 좋은 음식은 무엇인가요?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "마늘, 부추, 토마토, 복분자, 장어 등이 대표적입니다. 특히 알리신과 라이코펜 성분은 혈행 개선과 전립선 건강에 도움을 줄 수 있습니다.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "4060 남성에게 추천되는 운동 루틴은?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "허벅지와 하체 근육을 강화하는 스쿼트와 혈행 개선을 돕는 유산소 운동(빠른 걷기, 달리기)을 주 3회 이상 병행하는 것이 효과적입니다.",
-          },
-        },
-      ],
-    };
-
     const listItems = vitalityStories
-      .slice(0, 15)
       .map((story) => {
         const idx = mensStories.indexOf(story);
         return `<li><a href="${escapeHtml(storyPath(idx))}">${escapeHtml(story.title)}</a> (${escapeHtml(story.category)})</li>`;
@@ -299,7 +243,7 @@ export function getRouteSeoMeta(
         </nav>
         <h1>중년남성건강 활력은 생활의 균형에서 시작됩니다.</h1>
         <p>${escapeHtml(VITALITY_META_DESCRIPTION)}</p>
-        <img src="${escapeHtml(STORY_UNIFIED_LOGO)}" alt="중년활력 정력원 대표 로고" />
+        <img src="${escapeHtml(STORY_UNIFIED_LOGO)}" alt="중년활력 정력원 원형 로고" />
         <ul>${listItems}</ul>
       </main>`.trim();
 
@@ -319,7 +263,6 @@ export function getRouteSeoMeta(
         websiteSchema,
         collectionSchema,
         breadcrumbSchema,
-        vitalityFaqSchema,
       ],
       ssrSnapshotHtml,
     };
@@ -337,11 +280,9 @@ export function getRouteSeoMeta(
       const ogImage = `${cleanOrigin}${imagePath}`;
       const ogImageAlt = isKamagra
         ? "정력원 카마그라 오랄젤리 100mg 제품 정보"
-        : `${story.title} - 중년활력 정력원 대표 로고`;
+        : "중년활력 정력원 원형 로고";
       const title = buildStoryTitle(story.title, idx);
       const description = buildStoryDescription(story.excerpt, story.body);
-      const dateModified =
-        idx < 29 ? MENS_STORY_LASTMOD : VITALITY_STORY_LASTMOD;
 
       const articleSchema = {
         "@context": "https://schema.org",
@@ -350,7 +291,6 @@ export function getRouteSeoMeta(
         description,
         image: ogImage,
         inLanguage: "ko-KR",
-        dateModified,
         author: { "@type": "Organization", name: SITE_NAME },
         publisher: { "@id": `${cleanOrigin}/#organization` },
         mainEntityOfPage: canonicalUrl,
@@ -379,11 +319,36 @@ export function getRouteSeoMeta(
 
       const relatedLinks = mensStories
         .map((item, itemIdx) => ({ item, itemIdx }))
-        .filter(({ itemIdx }) => itemIdx !== idx)
+        .filter(
+          ({ item, itemIdx }) =>
+            itemIdx !== idx &&
+            (item.category === story.category ||
+              item.category.split("·")[0] === story.category.split("·")[0])
+        )
         .slice(0, 3)
         .map(
           ({ item, itemIdx }) =>
             `<li><a href="${escapeHtml(storyPath(itemIdx))}">${escapeHtml(item.title)}</a></li>`
+        )
+        .join("");
+
+      const extraParagraph = STORY_EXPANSIONS[idNum] || "";
+      const topicGuide = TOPIC_GUIDES[resolveTopicGuideKey(story.category)];
+      const cautionsHtml = topicGuide.cautions
+        .map((item) => `<li>${escapeHtml(item)}</li>`)
+        .join("");
+      const faqHtml = topicGuide.faq
+        .map(
+          (item) =>
+            `<dt>${escapeHtml(item.q)}</dt><dd>${escapeHtml(item.a)}</dd>`
+        )
+        .join("");
+      const effectiveSources =
+        staminaFoodSources[story.title] ?? topicGuide.sources;
+      const sourcesHtml = effectiveSources
+        .map(
+          (src) =>
+            `<li><a href="${escapeHtml(src.url)}" rel="noopener noreferrer">${escapeHtml(src.title)}</a></li>`
         )
         .join("");
 
@@ -395,8 +360,22 @@ export function getRouteSeoMeta(
           <article>
             <h1>${escapeHtml(story.title)}</h1>
             <p>${escapeHtml(story.excerpt)}</p>
+            <p>작성·정리: ${escapeHtml(EDITORIAL_AUTHOR)} | ${escapeHtml(EDITORIAL_NOTICE)}</p>
             <img src="${escapeHtml(imagePath)}" alt="${escapeHtml(ogImageAlt)}" />
             <p>정력원이 제안하는 ${escapeHtml(story.body)}</p>
+            ${extraParagraph ? `<p>${escapeHtml(extraParagraph)}</p>` : ""}
+            <section>
+              <h2>${escapeHtml(topicGuide.label)}</h2>
+              <ul>${cautionsHtml}</ul>
+            </section>
+            <section>
+              <h2>자주 묻는 질문</h2>
+              <dl>${faqHtml}</dl>
+            </section>
+            <section>
+              <h2>참고 자료</h2>
+              <ul>${sourcesHtml}</ul>
+            </section>
           </article>
           <aside>
             <h2>함께 읽을 글</h2>
@@ -431,13 +410,13 @@ export function getRouteSeoMeta(
     pathname,
     title: NOT_FOUND_TITLE,
     description: NOT_FOUND_DESCRIPTION,
-    canonicalUrl: `${cleanOrigin}/`,
+    canonicalUrl: null,
     robots: "noindex,nofollow",
     keywords: MAIN_KEYWORDS,
     ogType: "website",
     ogImage: `${cleanOrigin}${KAMAGRA_PROMO_IMAGE}`,
     ogImageAlt: "중년활력 정력원 안내",
-    structuredData: [organizationSchema, websiteSchema],
+    structuredData: [],
     ssrSnapshotHtml: `
       <main data-seo-snapshot="true">
         <h1>요청하신 페이지를 찾을 수 없습니다.</h1>
@@ -449,10 +428,6 @@ export function getRouteSeoMeta(
 
 export interface SitemapUrlEntry {
   loc: string;
-  lastmod: string;
-  changefreq: "daily" | "weekly" | "monthly";
-  priority: string;
-  images: Array<{ loc: string; title: string }>;
 }
 
 export function getSitemapEntries(
@@ -462,69 +437,17 @@ export function getSitemapEntries(
   const seenLocs = new Set<string>();
   const entries: SitemapUrlEntry[] = [];
 
-  const pushUnique = (entry: SitemapUrlEntry) => {
-    if (seenLocs.has(entry.loc)) return;
-    seenLocs.add(entry.loc);
-    const seenImages = new Set<string>();
-    entry.images = entry.images.filter((img) => {
-      if (seenImages.has(img.loc)) return false;
-      seenImages.add(img.loc);
-      return true;
-    });
-    entries.push(entry);
+  const pushUnique = (loc: string) => {
+    if (seenLocs.has(loc)) return;
+    seenLocs.add(loc);
+    entries.push({ loc });
   };
 
-  pushUnique({
-    loc: `${cleanOrigin}/`,
-    lastmod: SITE_LASTMOD,
-    changefreq: "daily",
-    priority: "1.0",
-    images: [
-      {
-        loc: `${cleanOrigin}${KAMAGRA_PROMO_IMAGE}`,
-        title: "정력원 카마그라 오랄젤리 100mg 1주일팩 공식 상품 이미지",
-      },
-      {
-        loc: `${cleanOrigin}${STORY_UNIFIED_LOGO}`,
-        title: "중년활력 정력원 대표 로고",
-      },
-    ],
-  });
+  pushUnique(`${cleanOrigin}/`);
+  pushUnique(`${cleanOrigin}/vitality-care`);
 
-  pushUnique({
-    loc: `${cleanOrigin}/vitality-care`,
-    lastmod: SITE_LASTMOD,
-    changefreq: "weekly",
-    priority: "0.8",
-    images: [
-      {
-        loc: `${cleanOrigin}${STORY_UNIFIED_LOGO}`,
-        title: "중장년 활력관리 64편 가이드 대표 로고",
-      },
-    ],
-  });
-
-  mensStories.forEach((story, idx) => {
-    const isKamagra = story.category.includes("카마그라");
-    const imageLoc = isKamagra
-      ? `${cleanOrigin}${KAMAGRA_PROMO_IMAGE}`
-      : `${cleanOrigin}${STORY_UNIFIED_LOGO}`;
-    const imageTitle = isKamagra
-      ? `${story.title} - 정력원 카마그라 오랄젤리 100mg`
-      : `${story.title} - 중년활력 정력원`;
-
-    pushUnique({
-      loc: `${cleanOrigin}${storyPath(idx)}`,
-      lastmod: idx < 29 ? MENS_STORY_LASTMOD : VITALITY_STORY_LASTMOD,
-      changefreq: "monthly",
-      priority: "0.6",
-      images: [
-        {
-          loc: imageLoc,
-          title: imageTitle,
-        },
-      ],
-    });
+  mensStories.forEach((_, idx) => {
+    pushUnique(`${cleanOrigin}${storyPath(idx)}`);
   });
 
   return entries;
@@ -535,29 +458,15 @@ export function buildSitemapXml(
 ): string {
   const entries = getSitemapEntries(origin);
   const urlNodes = entries
-    .map((entry) => {
-      const imageXml = entry.images
-        .map(
-          (img) => `    <image:image>
-      <image:loc>${escapeXml(img.loc)}</image:loc>
-      <image:title>${escapeXml(img.title)}</image:title>
-    </image:image>`
-        )
-        .join("\n");
-
-      return `  <url>
+    .map(
+      (entry) => `  <url>
     <loc>${escapeXml(entry.loc)}</loc>
-    <lastmod>${escapeXml(entry.lastmod)}</lastmod>
-    <changefreq>${entry.changefreq}</changefreq>
-    <priority>${entry.priority}</priority>
-${imageXml}
-  </url>`;
-    })
+  </url>`
+    )
     .join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urlNodes}
 </urlset>
 `;
