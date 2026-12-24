@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#13202C"/>
+  <circle cx="32" cy="32" r="22" stroke="#F3B562" stroke-width="2.5"/>
+  <circle cx="32" cy="32" r="17" fill="#B8251E"/>
+  <text x="32" y="38.5" text-anchor="middle" fill="#FDFCF9" font-family="serif" font-weight="900" font-size="16" letter-spacing="-0.5">力</text>
+</svg>

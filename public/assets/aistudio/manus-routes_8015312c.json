@@ -1,0 +1,7 @@
+{
+  "routes": [
+    { "path": "/", "title": "정력원 | 중년활력 정력원" },
+    { "path": "/vitality-care", "title": "정력원 활력관리" },
+    { "path": "/mens-common-ground/:id", "title": "정력원 중년활력 정보" }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "build_command": "pnpm run build",
+  "capabilities": [],
+  "dev_command": "pnpm run dev",
+  "env_vars": {},
+  "experiments": null,
+  "git_remote": {
+    "repo_url": "https://7f0548f6b28a1758d9bf7be630d36cb4.artifacts.cloudflare.net/git/prod/YfW5K8pPV87fDq3EALrqEZ.git",
+    "expiration": "2026-12-10T13:07:36.560Z",
+    "token": "art_v2_x_d586862fd6d6aacf68e2589b27f1d5b59bfb42be?expires=1796908056",
+    "backend": "GIT_BACKEND_ARTIFACTS"
+  },
+  "name": "kamagra-care",
+  "path": "/home/ubuntu/kamagra-care",
+  "port": 3000,
+  "runtime_endpoints": null,
+  "secrets": {
+    "BUILT_IN_FORGE_API_KEY": "YkpWxYaPScNTESeNchmNEG",
+    "BUILT_IN_FORGE_API_URL": "https://forge.manus.ai",
+    "JWT_SECRET": "V9MDhPXSri9SUnxmT49HEf",
+    "OAUTH_SERVER_URL": "https://api.manus.im",
+    "OWNER_NAME": "prostockloan",
+    "OWNER_OPEN_ID": "SAfR3wE9L9eSWaYV5wHhaf",
+    "VITE_ANALYTICS_ENDPOINT": "https://manus-analytics.com",
+    "VITE_ANALYTICS_WEBSITE_ID": "2a8c35fe-943c-4cda-8afc-a54b84bd8385",
+    "VITE_APP_ID": "YfW5K8pPV87fDq3EALrqEZ",
+    "VITE_APP_LOGO": "https://files.manuscdn.com/user_upload_by_module/web_dev_logo/310519663830748868/ShasSYnFDjgvkBEh.png",
+    "VITE_APP_TITLE": "카마그라 케어",
+    "VITE_FRONTEND_FORGE_API_KEY": "TBghSmvRk3uu3xxKt2zHTN",
+    "VITE_FRONTEND_FORGE_API_URL": "https://forge.manus.ai",
+    "VITE_OAUTH_PORTAL_URL": "https://manus.im"
+  },
+  "template_id": "web-static",
+  "test_command": "pnpm test"
+}
